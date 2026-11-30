@@ -1,2 +1,1 @@
-[TBD
-](https://entra-artifacts-500658546857.europe-west2.run.app
+https://entra-artifacts-500658546857.europe-west1.run.app
