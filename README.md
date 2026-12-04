@@ -2,5 +2,5 @@
 2. Consent phishing (Consent to application).
 3. Mailbox access (MailItemsAccessed).
 4. The attacker's app (the Graph GUID).
-5. What its token could do (the API call).
+5. What its token could do (Microsoft.KeyVault/vaults/secrets/getSecret/action).
 6. Key Vault secret theft (getSecret).
