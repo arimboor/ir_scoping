@@ -7,38 +7,49 @@
 
 
 _arm_requests
-| where OpType != "Read"
-| extend Stage = case(
-    IsSensitive,              "Credential access",
-    IsPersistence,            "Persistence",
-    OpType == "Delete",       "Delete",
-    "Change")
-| summarize Calls = count() by bin(TIMESTAMP, 1h), Stage
-
+| summarize
+    ["Total calls"]       = count(),
+    ["Callers"]           = dcount(principalOid),
+    ["IPs"]               = dcount(clientIpAddress),
+    ["Changes"]           = countif(OpType in ("Write", "Delete", "Action")),
+    ["Deletes"]           = countif(OpType == "Delete"),
+    ["Credential access"] = countif(IsSensitive),
+    ["Persistence"]       = countif(IsPersistence)
+| evaluate narrow()
+| project Metric = Column, Value = toint(Value)
 
 
 
 _arm_requests
-| where OpType != "Read"
-| order by principalOid asc, clientIpAddress asc, TIMESTAMP asc
-| extend NewSession = iff(principalOid != prev(principalOid)
-                          or clientIpAddress != prev(clientIpAddress)
-                          or TIMESTAMP - prev(TIMESTAMP) > 30m, 1, 0)
-| extend SessionId = row_cumsum(NewSession)
-| summarize Start = min(TIMESTAMP), End = max(TIMESTAMP), Calls = count(),
-            Actions = make_set(FriendlyName, 20), Resources = make_set(ResourceName, 20)
-  by SessionId, principalOid, clientIpAddress
-| project-away SessionId
-| order by Start asc
+| extend Kind = iff(OpType == "Read", "Read", "Change")
+| summarize Calls = count() by bin(TIMESTAMP, 1h), Kind
 
 _arm_requests
-| where OpType != "Read"
-| extend Stage = case(
-    IsSensitive,              "Credential access",
-    IsPersistence,            "Persistence",
-    OpType == "Delete",       "Delete",
-    "Change")
-| project TIMESTAMP, Stage, principalOid, clientIpAddress, OpType, FriendlyName,
-          ResourceGroup, ResourceName, correlationId
-| order by TIMESTAMP asc
+| summarize Calls = count(),
+            Changes = countif(OpType != "Read"),
+            Sensitive = countif(IsSensitive or IsPersistence),
+            IPs = dcount(clientIpAddress)
+  by principalOid
+| order by Sensitive desc, Changes desc
+| take 15
 
+_arm_requests
+| summarize Calls = count(),
+            Changes = countif(OpType != "Read"),
+            Sensitive = countif(IsSensitive or IsPersistence),
+            Callers = dcount(principalOid),
+            FirstSeen = min(TIMESTAMP), LastSeen = max(TIMESTAMP)
+  by clientIpAddress
+| order by Sensitive desc, Changes desc
+| take 15
+
+
+_arm_requests
+| where isnotempty(ResourceGroup)
+| summarize Calls = count(),
+            Changes = countif(OpType != "Read"),
+            Sensitive = countif(IsSensitive or IsPersistence),
+            Resources = dcount(ResourceName)
+  by ResourceGroup
+| order by Sensitive desc, Changes desc
+| take 15
