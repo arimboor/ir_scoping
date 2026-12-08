@@ -6,7 +6,6 @@
 6. Key Vault secret theft (getSecret).
 
 
-| mv-expand bagexpansion=array NewThings
-| extend Type = tostring(NewThings[0]), Values = NewThings[1]
-| mv-expand Value = Values to typeof(string)
+| mv-expand Type = bag_keys(NewThings) to typeof(string)
+| mv-expand Value = NewThings[Type] to typeof(string)
 | project userPrincipalName, Type, Value, FirstNew
