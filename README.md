@@ -18,9 +18,9 @@
 
 
 
-    _arm_http
-| where OpType == "Read"
-| summarize Calls = count(), FirstSeen = min(TIMESTAMP), LastSeen = max(TIMESTAMP)
-  by clientIpAddress, operationName
-| order by clientIpAddress asc, FirstSeen asc
-
+_entra_signins
+| where isempty(_user) or userPrincipalName =~ _user
+| extend Browser = tostring(parse_user_agent(userAgent, "browser").Browser.Family)
+| extend Browser = iff(isempty(Browser), "Unknown", Browser)
+| summarize SignIns = count() by bin(createdDateTime, 1d), Browser
+| render timechart
