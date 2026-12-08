@@ -32,3 +32,55 @@ let OpNames = datatable(OpKey:string, FriendlyName:string, OpCategory:string) [
     "MICROSOFT.SQL/SERVERS/FIREWALLRULES/WRITE", "SQL firewall rule changed", "Network change",
     "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE", "Diagnostic logging removed", "Defense evasion"
 ];
+
+
+| extend OpKey = toupper(operationName)
+| lookup kind=leftouter OpNames on OpKey
+| extend FriendlyName = coalesce(FriendlyName, operationName),
+         OpCategory = coalesce(OpCategory, "Other")
+| project-away OpKey
+| extend OpType = case(
+    toupper(operationName) endswith "/WRITE",  "Write",
+    toupper(operationName) endswith "/DELETE", "Delete",
+    toupper(operationName) endswith "/ACTION", "Action",
+    toupper(operationName) endswith "/READ",   "Read",
+    "Other")
+
+
+    ===
+
+    _arm_requests
+| where OpType in ("Write", "Delete", "Action")
+| summarize count() by OpType
+
+
+
+_arm_requests
+| where OpType in ("Write", "Delete", "Action")
+| summarize count() by bin(Timestamp, 1h), OpType
+
+_arm_requests
+| where OpType in ("Write", "Delete", "Action")
+| summarize Changes = count(), IPs = make_set(clientIpAddress),
+            FirstSeen = min(Timestamp), LastSeen = max(Timestamp)
+  by principalOid
+| order by Changes desc
+
+
+
+_arm_requests
+| where OpType in ("Write", "Delete", "Action")
+| summarize Changes = count(), Operations = make_set(FriendlyName)
+  by ResourceGroup, ResourceName
+| order by Changes desc
+
+_arm_requests
+| where OpType == "Delete"
+| project Timestamp, principalOid, clientIpAddress, ResourceGroup, ResourceName, FriendlyName
+| order by Timestamp desc
+
+_arm_requests
+| where OpType in ("Write", "Delete", "Action")
+| project Timestamp, principalOid, clientIpAddress, OpType, FriendlyName,
+          ResourceGroup, ResourceName, correlationId
+| order by Timestamp desc
