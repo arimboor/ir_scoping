@@ -8,7 +8,4 @@
 
 
 
-| extend ResourceGroup = extract(@"(?i)/resourceGroups/([^/]+)", 1, resourceUri)
-| extend ResourceName = tostring(split(resourceUri, "/")[-1])
-| project resourceUri, ResourceGroup, ResourceName
-| take 10
+| extend ShortOp = strcat_array(array_slice(split(operationName, "/"), -2, -1), "/")
