@@ -6,28 +6,14 @@
 6. Key Vault secret theft (getSecret).
 
 
-| mv-expand Type = bag_keys(NewThings) to typeof(string)
-| mv-expand Value = NewThings[Type] to typeof(string)
-| project userPrincipalName, Type, Value, FirstNew
-
-
-
-In Hyper-V Manager, "Edit Disk" in the Actions pane has a Convert option that turns the .vhd into a .vhdx. Then the New Virtual Machine wizard builds the Gen 2 VM, and in the VM's Settings, under Security, he can pick the Secure Boot template.
-
-
-<YourMftTable>
-| where SI_CreatedOn between (datetime(2026-12-09 10:46) .. datetime(2026-12-10 17:00))
-| where PathName has_any (
-    @"\inetpub\",
-    @"\Temporary ASP.NET Files\",
-    @"\Windows\Temp\",
-    @"\ProgramData\",
-    @"\Users\DefaultAppPool\",
-    @"\Users\Public\",
-    @"\System32\inetsrv\",
-    @"\System32\Tasks\")
-| where Extension !in~ (".log", ".etl", ".tmp", ".pf")
-| project SI_CreatedOn, FileName, PathName, Extension
-| order by SI_CreatedOn asc
-
+<YourEventLogTable>
+| where TimeCreated between (datetime(2026-12-09 10:46) .. datetime(2026-12-10 17:00))
+| where (Channel == "Application" and Provider has "ASP.NET" and EventId in (1309, 1316))
+     or (Channel == "System" and EventId == 7045)
+     or (Channel == "Security" and EventId in (4688, 4720, 4624, 4732))
+     or (Channel == "Microsoft-Windows-TaskScheduler/Operational" and EventId == 106)
+     or (Channel == "Microsoft-Windows-PowerShell/Operational" and EventId == 4104)
+     or (Channel == "Microsoft-Windows-Windows Defender/Operational" and EventId in (1116, 1117))
+| project TimeCreated, Channel, Provider, EventId, Message
+| order by TimeCreated asc
 
