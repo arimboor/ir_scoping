@@ -6,14 +6,19 @@
 6. Key Vault secret theft (getSecret).
 
 
-<YourEventLogTable>
-| where TimeCreated between (datetime(2026-12-09 10:46) .. datetime(2026-12-10 17:00))
-| where (Channel == "Application" and Provider has "ASP.NET" and EventId in (1309, 1316))
-     or (Channel == "System" and EventId == 7045)
-     or (Channel == "Security" and EventId in (4688, 4720, 4624, 4732))
-     or (Channel == "Microsoft-Windows-TaskScheduler/Operational" and EventId == 106)
-     or (Channel == "Microsoft-Windows-PowerShell/Operational" and EventId == 4104)
-     or (Channel == "Microsoft-Windows-Windows Defender/Operational" and EventId in (1116, 1117))
-| project TimeCreated, Channel, Provider, EventId, Message
-| order by TimeCreated asc
 
+DeviceProcessEvents
+| where Timestamp between (datetime(2026-12-09) .. datetime(2026-12-11))
+| where InitiatingProcessFileName in~ ("w3wp.exe", "cmd.exe")
+| where ProcessCommandLine has_any ("machineKey", "AutoGenKeyV4", "APP_POOL_CONFIG", "list apppool", "Winlogon", "HKCU\\Environment", "cmdkey", "findstr", "/c set")
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, AccountName
+| order by Timestamp asc
+
+
+
+DeviceProcessEvents
+| where Timestamp between (datetime(2026-12-09) .. datetime(2026-12-11))
+| where InitiatingProcessFileName in~ ("w3wp.exe", "cmd.exe")
+| where ProcessCommandLine has_any ("whoami", "hostname", "dir ", "schtasks", "Services\\W3SVC", "echo RCE")
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, AccountName
+| order by Timestamp asc
