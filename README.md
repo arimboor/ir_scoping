@@ -9,3 +9,7 @@
 | mv-expand Type = bag_keys(NewThings) to typeof(string)
 | mv-expand Value = NewThings[Type] to typeof(string)
 | project userPrincipalName, Type, Value, FirstNew
+
+
+
+In Hyper-V Manager, "Edit Disk" in the Actions pane has a Convert option that turns the .vhd into a .vhdx. Then the New Virtual Machine wizard builds the Gen 2 VM, and in the VM's Settings, under Security, he can pick the Secure Boot template.
